@@ -448,6 +448,29 @@ Use ascend backend with [memfabric_hybrid](https://gitcode.com/Ascend/memfabric_
 pip install memfabric-hybrid==1.0.0
 export ASCEND_MF_STORE_URL="tcp://xxx.xx.xxx.xxx:xxxx"
 ```
+
+<Tip>
+`ASCEND_MF_STORE_URL` must point to the **same** MF store for every prefill and decode worker.
+
+By default, a prefill process with `node_rank==0` calls `create_config_store` for that URL.
+Independent prefill instances (for example single-node 2P1D) each use `node_rank=0` by default, so they can recreate the shared store and break Ascend SMEM sessions (`session not found` / `ret=-2000`).
+
+For multi-prefill, create the store **once**:
+
+```bash
+# Prefill that owns the store
+export ASCEND_MF_CREATE_STORE=1
+export ASCEND_MF_STORE_URL="tcp://127.0.0.1:29999"
+
+# Other prefills and decode: join only
+export ASCEND_MF_CREATE_STORE=0
+export ASCEND_MF_STORE_URL="tcp://127.0.0.1:29999"
+```
+
+`ASCEND_MF_CREATE_STORE` values: `auto` (default, create when `node_rank==0`), `1`/`true` (always create), `0`/`false` (never create).
+Start the store owner first, then the remaining workers.
+</Tip>
+
 Use mooncake backend, more details can be found in mooncake section.
 ```bash
 export ENABLE_ASCEND_TRANSFER_WITH_MOONCAKE=true
